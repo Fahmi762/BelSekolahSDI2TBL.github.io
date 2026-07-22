@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistem Bel SD Inpres 2 Tinombala Otomatis</title>
+    <title>Sistem Bel Sekolah Dasar Otomatis</title>
     <!-- Memuat Tailwind CSS untuk tampilan yang rapi dan modern -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Memuat Font Awesome untuk Ikon -->
@@ -48,7 +48,7 @@
                 <i class="fas fa-school text-3xl"></i>
                 <div>
                     <h1 class="text-xl font-bold leading-tight">Bel Sekolah Otomatis</h1>
-                    <p class="text-blue-200 text-sm">Tingkat Sekolah Dasar (SD)</p>
+                    <p class="text-blue-200 text-sm">SD Inpres 2 Tinombala (SD)</p>
                 </div>
             </div>
             <div id="statusIndicator" class="flex items-center gap-2 bg-blue-800 px-3 py-1.5 rounded-full text-sm font-semibold">
@@ -129,13 +129,13 @@
         const defaultSchedule = [
             { id: 'upacara', name: 'Upacara Bendera', time: '07:00', icon: 'fa-flag', color: 'text-red-500', days: [1] },
             { id: 'masuk_senin', name: 'Masuk Kelas', time: '08:20', icon: 'fa-door-open', color: 'text-blue-600', days: [1] },
-            { id: 'masuk1', name: 'Masuk Kelas Pagi', time: '07:15', icon: 'fa-door-open', color: 'text-blue-500', days: [2, 3, 4, 5, 6] },
-            { id: 'istirahat1', name: 'Istirahat Pertama', time: '09:00', icon: 'fa-hamburger', color: 'text-amber-500', days: [1, 2, 3, 4, 5, 6] },
-            { id: 'masuk2', name: 'Masuk Setelah Istirahat', time: '09:15', icon: 'fa-book', color: 'text-blue-500', days: [1, 2, 3, 4, 5, 6] },
-            { id: 'shalat', name: 'Istirahat dan Shalat', time: '11:45', icon: 'fa-mosque', color: 'text-emerald-500', days: [1, 2, 3, 4, 6] },
-            { id: 'masuk3', name: 'Masuk Setelah Shalat', time: '12:15', icon: 'fa-book-open', color: 'text-blue-500', days: [1, 2, 3, 4, 6] },
+            { id: 'masuk1', name: 'Masuk Kelas Pagi', time: '07:20', icon: 'fa-door-open', color: 'text-blue-500', days: [2, 3, 4, 5, 6] },
+            { id: 'istirahat1', name: 'Istirahat Pertama', time: '09:30', icon: 'fa-hamburger', color: 'text-amber-500', days: [1, 2, 3, 4, 5, 6] },
+            { id: 'masuk2', name: 'Masuk Setelah Istirahat', time: '10:00', icon: 'fa-book', color: 'text-blue-500', days: [1, 2, 3, 4, 5, 6] },
+            { id: 'shalat', name: 'Istirahat dan Shalat', time: '11:40', icon: 'fa-mosque', color: 'text-emerald-500', days: [1, 2, 3, 4, 6] },
+            { id: 'masuk3', name: 'Masuk Setelah Shalat', time: '13:00', icon: 'fa-book-open', color: 'text-blue-500', days: [1, 2, 3, 4, 6] },
             { id: 'pulang_jumat', name: 'Pulang Sekolah', time: '11:10', icon: 'fa-home', color: 'text-purple-500', days: [5] },
-            { id: 'pulang', name: 'Pulang Sekolah', time: '13:30', icon: 'fa-home', color: 'text-purple-500', days: [1, 2, 3, 4, 6] }
+            { id: 'pulang', name: 'Pulang Sekolah', time: '13:40', icon: 'fa-home', color: 'text-purple-500', days: [1, 2, 3, 4, 6] }
         ];
 
         // Memuat jadwal dari LocalStorage (menggunakan key v6 karena struktur data berubah)
