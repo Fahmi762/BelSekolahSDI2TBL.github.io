@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Bel Sekolah Dasar Otomatis</title>
+    <!-- Memuat Tailwind CSS untuk tampilan yang rapi dan modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Memuat Font Inter Google -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Animasi bel bergoyang saat berbunyi */
+        @keyframes ring {
+            0% { transform: rotate(0); }
+            10% { transform: rotate(15deg); }
+            20% { transform: rotate(-15deg); }
+            30% { transform: rotate(15deg); }
+            40% { transform: rotate(-15deg); }
+            50% { transform: rotate(0); }
+            100% { transform: rotate(0); }
+        }
+        .ringing {
+            animation: ring 0.5s ease-in-out infinite;
+            color: #ef4444; /* Warna merah */
+        }
+
+        /* Notifikasi Toast */
+        .toast-enter {
+            transform: translateY(100%);
+            opacity: 0;
+            transition: all 0.3s ease-out;
+        }
+        .toast-show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen flex flex-col">
+
+    <header class="bg-blue-700 text-white shadow-md p-4">
+        <div class="max-w-5xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-school text-3xl"></i>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight">Bel Sekolah Otomatis</h1>
+                    <p class="text-blue-200 text-sm">Tingkat Sekolah Dasar (SD)</p>
+                </div>
+            </div>
+            <div id="statusIndicator" class="flex items-center gap-2 bg-blue-800 px-3 py-1.5 rounded-full text-sm font-semibold">
+                <div class="w-3 h-3 rounded-full bg-red-400" id="statusDot"></div>
+                <span id="statusText">Otomatis Mati</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow p-4 md:p-8 max-w-5xl mx-auto w-full grid grid-cols-1 md:grid-cols-3 gap-6">
+        
+        <!-- Kolom Kiri: Jam & Kontrol -->
+        <div class="md:col-span-1 flex flex-col gap-6">
+            
+            <!-- Kartu Jam -->
+            <div class="bg-white rounded-2xl shadow-lg p-6 text-center border-t-4 border-blue-500">
+                <p id="currentDate" class="text-slate-500 text-sm font-semibold mb-2 uppercase tracking-wider">Senin, 01 Januari 2024</p>
+                <div class="text-5xl font-bold text-slate-800 tabular-nums tracking-tight flex justify-center items-center gap-1">
+                    <span id="hour">00</span><span class="text-blue-500 animate-pulse">:</span><span id="minute">00</span><span class="text-slate-400 text-3xl ml-1" id="second">00</span>
+                </div>
+                <div class="mt-6 flex flex-col gap-3">
+                    <button id="btnToggleAuto" onclick="toggleAuto()" class="w-full py-3 rounded-lg font-bold text-white transition-all bg-emerald-500 hover:bg-emerald-600 shadow-md">
+                        <i class="fas fa-play mr-2"></i> Aktifkan Bel Otomatis
+                    </button>
+                    <p class="text-xs text-slate-400 mt-1">
+                        <i class="fas fa-info-circle"></i> Browser memerlukan klik tombol di atas agar suara bisa berbunyi.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Kartu Info Bel -->
+            <div class="bg-white rounded-2xl shadow-lg p-6 flex flex-col items-center justify-center text-center">
+                <i id="bellIcon" class="fas fa-bell text-6xl text-slate-300 mb-4 transition-colors"></i>
+                <h3 id="currentBellStatus" class="text-lg font-bold text-slate-700">Belum Ada Bel</h3>
+                <p id="nextBellInfo" class="text-sm text-slate-500 mt-2">Menunggu jadwal selanjutnya...</p>
+                
+                <button onclick="playBellSequence('Tes Suara Bel')" class="mt-4 px-4 py-2 border-2 border-slate-200 rounded-lg text-slate-600 hover:bg-slate-50 hover:border-slate-300 font-semibold text-sm transition-all">
+                    <i class="fas fa-volume-up mr-1"></i> Coba Suara Bel
+                </button>
+            </div>
+        </div>
+
+        <!-- Kolom Kanan: Jadwal -->
+        <div class="md:col-span-2 bg-white rounded-2xl shadow-lg p-6 flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-slate-800"><i class="fas fa-clipboard-list mr-2 text-blue-500"></i> Pengaturan Jadwal Bel</h2>
+                <button onclick="resetSchedule()" class="text-sm text-blue-600 hover:text-blue-800 underline"><i class="fas fa-undo"></i> Reset Default</button>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b-2 border-slate-100">
+                            <th class="py-3 px-4 font-semibold text-slate-500 uppercase text-xs tracking-wider">Tipe Bel</th>
+                            <th class="py-3 px-4 font-semibold text-slate-500 uppercase text-xs tracking-wider w-32">Waktu (Jam:Menit)</th>
+                            <th class="py-3 px-4 font-semibold text-slate-500 uppercase text-xs tracking-wider text-right">Aksi Manual</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleTableBody" class="divide-y divide-slate-100">
+                        <!-- Baris jadwal akan dimuat oleh JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Wadah Notifikasi / Toast -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 flex flex-col gap-2 z-50 pointer-events-none"></div>
+
+    <script>
+        // State Aplikasi
+        let isAutoEnabled = false;
+        let lastRungTime = null; // Menyimpan waktu (HH:MM) terakhir bel berbunyi agar tidak berbunyi berkali-kali di menit yang sama
+        let audioCtx = null;
+        
+        // Data Jadwal Default (Disesuaikan Standar SD dengan Aturan Hari)
+        // Keterangan Hari: 1 = Senin, 2 = Selasa, 3 = Rabu, 4 = Kamis, 5 = Jumat, 6 = Sabtu
+        const defaultSchedule = [
+            { id: 'upacara', name: 'Upacara Bendera', time: '07:00', icon: 'fa-flag', color: 'text-red-500', days: [1] },
+            { id: 'masuk_senin', name: 'Masuk Kelas', time: '08:20', icon: 'fa-door-open', color: 'text-blue-600', days: [1] },
+            { id: 'masuk1', name: 'Masuk Kelas Pagi', time: '07:15', icon: 'fa-door-open', color: 'text-blue-500', days: [2, 3, 4, 5, 6] },
+            { id: 'istirahat1', name: 'Istirahat Pertama', time: '09:00', icon: 'fa-hamburger', color: 'text-amber-500', days: [1, 2, 3, 4, 5, 6] },
+            { id: 'masuk2', name: 'Masuk Setelah Istirahat', time: '09:15', icon: 'fa-book', color: 'text-blue-500', days: [1, 2, 3, 4, 5, 6] },
+            { id: 'shalat', name: 'Istirahat dan Shalat', time: '11:45', icon: 'fa-mosque', color: 'text-emerald-500', days: [1, 2, 3, 4, 6] },
+            { id: 'masuk3', name: 'Masuk Setelah Shalat', time: '12:15', icon: 'fa-book-open', color: 'text-blue-500', days: [1, 2, 3, 4, 6] },
+            { id: 'pulang_jumat', name: 'Pulang Sekolah', time: '11:10', icon: 'fa-home', color: 'text-purple-500', days: [5] },
+            { id: 'pulang', name: 'Pulang Sekolah', time: '13:30', icon: 'fa-home', color: 'text-purple-500', days: [1, 2, 3, 4, 6] }
+        ];
+
+        // Memuat jadwal dari LocalStorage (menggunakan key v6 karena struktur data berubah)
+        let currentSchedule = JSON.parse(localStorage.getItem('schoolBells_v6')) || [...defaultSchedule];
+
+        // Menyimpan jadwal ke LocalStorage
+        function saveSchedule() {
+            localStorage.setItem('schoolBells_v6', JSON.stringify(currentSchedule));
+            renderSchedule();
+            updateNextBellInfo();
+        }
+
+        // Reset jadwal ke default
+        // Reset jadwal ke default
+        function resetSchedule() {
+            currentSchedule = JSON.parse(JSON.stringify(defaultSchedule));
+            saveSchedule();
+            showToast('Jadwal dikembalikan ke pengaturan awal.', 'info');
+        }
+
+        // Format tampilan hari untuk UI
+        function formatDays(daysArray) {
+            if (!daysArray) return "Setiap Hari";
+            if (daysArray.length === 6 && daysArray.includes(1) && daysArray.includes(6)) return "Senin - Sabtu";
+            if (daysArray.length === 5 && daysArray.includes(1) && daysArray.includes(6) && !daysArray.includes(5)) return "Senin-Kamis, Sabtu";
+            if (daysArray.length === 5 && daysArray.includes(1) && daysArray.includes(5) && !daysArray.includes(6)) return "Senin - Jumat";
+            if (daysArray.length === 5 && !daysArray.includes(1) && daysArray.includes(6)) return "Selasa - Sabtu";
+            if (daysArray.length === 4 && daysArray.includes(1) && !daysArray.includes(5) && !daysArray.includes(6)) return "Senin - Kamis";
+            if (daysArray.length === 1 && daysArray.includes(5)) return "Khusus Jumat";
+            if (daysArray.length === 1 && daysArray.includes(1)) return "Khusus Senin";
+            const dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+            return daysArray.map(d => dayNames[d]).join(', ');
+        }
+
+        // Menampilkan tabel jadwal
+        function renderSchedule() {
+            const tbody = document.getElementById('scheduleTableBody');
+            tbody.innerHTML = '';
+
+            // Urutkan jadwal berdasarkan waktu
+            currentSchedule.sort((a, b) => a.time.localeCompare(b.time));
+
+            currentSchedule.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition-colors group';
+                tr.innerHTML = `
+                    <td class="py-3 px-4 flex flex-col gap-1">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center ${item.color} group-hover:scale-110 transition-transform">
+                                <i class="fas ${item.icon}"></i>
+                            </div>
+                            <span class="font-medium text-slate-700">${item.name}</span>
+                        </div>
+                        <span class="text-[10px] font-semibold tracking-wider bg-slate-200 text-slate-600 px-2 py-0.5 rounded w-max ml-11">${formatDays(item.days)}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <input type="time" value="${item.time}" 
+                            class="border border-slate-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-700 font-semibold font-mono"
+                            onchange="updateTime(${index}, this.value)">
+                    </td>
+                    <td class="py-3 px-4 text-right">
+                        <button onclick="playBellSequence('${item.name}')" class="bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-md text-sm font-semibold transition-colors">
+                            <i class="fas fa-play mr-1"></i> Bunyikan
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function updateTime(index, newTime) {
+            currentSchedule[index].time = newTime;
+            saveSchedule();
+            showToast(`Waktu bel diperbarui menjadi ${newTime}`, 'success');
+        }
+
+        // Update Jam Digital Real-time
+        function updateClock() {
+            const now = new Date();
+            
+            // Format Jam, Menit, Detik
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = String(now.getSeconds()).padStart(2, '0');
+            
+            document.getElementById('hour').textContent = h;
+            document.getElementById('minute').textContent = m;
+            document.getElementById('second').textContent = s;
+
+            // Format Tanggal
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('id-ID', options);
+
+            // Cek Jadwal Otomatis
+            checkAutomaticBells(h, m, s);
+        }
+
+        // Cek apakah waktu saat ini cocok dengan jadwal
+        function checkAutomaticBells(h, m, s) {
+            const currentTime = `${h}:${m}`;
+            const now = new Date();
+            const currentDay = now.getDay();
+            
+            if (isAutoEnabled) {
+                // Temukan apakah ada bel untuk menit ini DAN jadwal tersebut berlaku di hari ini
+                const scheduledBell = currentSchedule.find(bell => 
+                    bell.time === currentTime && 
+                    (!bell.days || bell.days.includes(currentDay))
+                );
+                
+                // Detik ke-0, ada jadwal, dan belum dibunyikan di menit ini
+                if (scheduledBell && s === '00' && lastRungTime !== currentTime) {
+                    playBellSequence(scheduledBell.name);
+                    lastRungTime = currentTime; // Tandai sudah bunyi
+                    showToast(`Bel Otomatis: ${scheduledBell.name}`, 'warning');
+                }
+            }
+        }
+
+        // Mencari bel selanjutnya untuk ditampilkan di info
+        function updateNextBellInfo() {
+            const now = new Date();
+            const currentDay = now.getDay();
+            const currentTime = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+            
+            // Filter jadwal hanya untuk HARI INI saja
+            let todaySchedule = currentSchedule.filter(bell => !bell.days || bell.days.includes(currentDay));
+            todaySchedule.sort((a, b) => a.time.localeCompare(b.time));
+            
+            // Urutkan jadwal yang waktu-nya lebih besar dari waktu sekarang
+            let nextBell = todaySchedule.find(bell => bell.time > currentTime);
+            
+            const infoEl = document.getElementById('nextBellInfo');
+            if (nextBell) {
+                infoEl.innerHTML = `Bel selanjutnya: <strong>${nextBell.name}</strong> pada ${nextBell.time}`;
+            } else {
+                infoEl.innerHTML = 'Semua jadwal bel untuk hari ini telah selesai.';
+            }
+        }
+
+        // Inisialisasi Audio Context
+        function initAudio() {
+            if (!audioCtx) {
+                // Mendukung browser lama dan baru
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // Fungsi untuk membunyikan satu pukulan logam (TENG!) yang lebih nyaring
+        function strikeMetal() {
+            if (!audioCtx) initAudio();
+            const t = audioCtx.currentTime;
+
+            // Frekuensi klasik bel sekolah (lebih tajam, tinggi, dan berdengung)
+            const frequencies = [440, 880, 1320, 1760, 2200, 3520];
+            const duration = 2.5; // Gaung dipersingkat agar ketukan lebih tegas
+
+            // Master volume untuk mencegah distorsi berlebih (clipping)
+            const masterGain = audioCtx.createGain();
+            masterGain.gain.value = 1.2; 
+            masterGain.connect(audioCtx.destination);
+
+            frequencies.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                // Menggunakan sine murni untuk dentangan TENG yang padat dan tajam
+                osc.type = 'sine'; 
+                
+                // Variasi sedikit agar terdengar efek getaran/dengung khas lonceng logam
+                osc.frequency.setValueAtTime(freq + (Math.random() * 10 - 5), t);
+
+                // ENVELOPE (Bentuk suara)
+                // 1. Attack (Saat pemukul mengenai besi) -> sangat cepat
+                gain.gain.setValueAtTime(0, t);
+                gain.gain.linearRampToValueAtTime(1.0 / (i + 1), t + 0.01);
+                
+                // 2. Decay & Release (Gaung suara yang menghilang perlahan)
+                // Frekuensi tinggi menghilang lebih cepat
+                const decayTime = Math.max(0.1, duration - (i * 0.3)); 
+                gain.gain.exponentialRampToValueAtTime(0.001, t + decayTime);
+
+                // Koneksikan jalur suara: Oscillator -> Gain -> MasterGain -> Speaker
+                osc.connect(gain);
+                gain.connect(masterGain);
+
+                osc.start(t);
+                osc.stop(t + duration);
+            });
+        }
+
+        // Memainkan urutan bel (TENG TENG TENG TENG)
+        function playBellSequence(bellName) {
+            initAudio();
+            
+            // UI Feedback
+            const bellIcon = document.getElementById('bellIcon');
+            const statusText = document.getElementById('currentBellStatus');
+            
+            bellIcon.classList.add('ringing', 'text-amber-500');
+            bellIcon.classList.remove('text-slate-300');
+            statusText.textContent = `Membunyikan: ${bellName}`;
+            statusText.classList.add('text-amber-600');
+
+            // Urutan 4 pukulan besi yang lebih rapat (Teng! Teng! Teng! Teng!)
+            strikeMetal(); // Pukulan 1
+            setTimeout(() => strikeMetal(), 800);  // Pukulan 2
+            setTimeout(() => strikeMetal(), 1600); // Pukulan 3
+            setTimeout(() => strikeMetal(), 2400); // Pukulan 4
+
+            // Tambahkan pengumuman suara (Voice Announcement) setelah bel berbunyi
+            setTimeout(() => {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel(); // Hentikan suara yang mungkin sedang berjalan sebelumnya
+                    
+                    // Siapkan teks pengumuman yang menyesuaikan nama jadwal
+                    let announcementText = `Perhatian. Waktu untuk, ${bellName}, telah tiba.`;
+                    
+                    if (bellName === 'Tes Suara Bel') {
+                        announcementText = 'Ini adalah tes sistem suara bel sekolah otomatis.';
+                    }
+
+                    const utterance = new SpeechSynthesisUtterance(announcementText);
+                    utterance.lang = 'id-ID'; // Menggunakan suara Bahasa Indonesia
+                    utterance.rate = 0.85; // Kecepatan sedikit lambat agar lebih jelas
+
+                    // Hentikan animasi UI HANYA SETELAH suara manusia selesai berbicara
+                    utterance.onend = () => {
+                        resetBellUI();
+                    };
+
+                    window.speechSynthesis.speak(utterance);
+                    
+                    // Fallback aman jika browser bermasalah menghentikan event
+                    setTimeout(resetBellUI, 10000); 
+                } else {
+                    // Jika browser sangat jadul dan tidak dukung suara manusia
+                    resetBellUI();
+                }
+            }, 3200); // Mulai bicara setelah dentangan ke-4 selesai (2400ms + 800ms gaung)
+            
+            // Fungsi internal untuk mengembalikan tampilan UI ke semula
+            function resetBellUI() {
+                bellIcon.classList.remove('ringing', 'text-amber-500');
+                bellIcon.classList.add('text-slate-300');
+                statusText.textContent = "Belum Ada Bel";
+                statusText.classList.remove('text-amber-600');
+                updateNextBellInfo(); 
+            }
+        }
+
+        // Mengubah status Otomatis Aktif / Nonaktif
+        function toggleAuto() {
+            isAutoEnabled = !isAutoEnabled;
+            
+            // Harus memanggil ini karena browser butuh interaksi user pertama kali untuk audio
+            initAudio(); 
+
+            const btn = document.getElementById('btnToggleAuto');
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+
+            if (isAutoEnabled) {
+                // Styling Aktif
+                btn.innerHTML = '<i class="fas fa-stop mr-2"></i> Matikan Bel Otomatis';
+                btn.classList.remove('bg-emerald-500', 'hover:bg-emerald-600');
+                btn.classList.add('bg-red-500', 'hover:bg-red-600');
+                
+                statusDot.classList.remove('bg-red-400');
+                statusDot.classList.add('bg-emerald-400', 'animate-pulse');
+                statusText.textContent = 'Otomatis Aktif';
+                
+                showToast('Sistem Bel Otomatis Diaktifkan', 'success');
+            } else {
+                // Styling Nonaktif
+                btn.innerHTML = '<i class="fas fa-play mr-2"></i> Aktifkan Bel Otomatis';
+                btn.classList.remove('bg-red-500', 'hover:bg-red-600');
+                btn.classList.add('bg-emerald-500', 'hover:bg-emerald-600');
+                
+                statusDot.classList.remove('bg-emerald-400', 'animate-pulse');
+                statusDot.classList.add('bg-red-400');
+                statusText.textContent = 'Otomatis Mati';
+                
+                showToast('Sistem Bel Otomatis Dinonaktifkan', 'info');
+            }
+        }
+
+        // Menampilkan Notifikasi Toast
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            // Konfigurasi warna berdasar tipe
+            let bgColor = 'bg-slate-800';
+            let icon = 'fa-info-circle';
+            if(type === 'success') { bgColor = 'bg-emerald-600'; icon = 'fa-check-circle'; }
+            if(type === 'warning') { bgColor = 'bg-amber-500'; icon = 'fa-bell'; }
+            if(type === 'error') { bgColor = 'bg-red-600'; icon = 'fa-exclamation-circle'; }
+
+            toast.className = `toast-enter ${bgColor} text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-3 w-max max-w-sm pointer-events-auto`;
+            toast.innerHTML = `<i class="fas ${icon}"></i> <span class="font-medium text-sm">${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            // Animasi masuk
+            setTimeout(() => toast.classList.add('toast-show'), 10);
+            
+            // Hapus otomatis setelah 3 detik
+            setTimeout(() => {
+                toast.classList.remove('toast-show');
+                setTimeout(() => toast.remove(), 300); // Tunggu animasi selesai baru dihapus dari DOM
+            }, 3000);
+        }
+
+        // Menjalankan fungsi saat halaman pertama kali dimuat
+        window.onload = () => {
+            renderSchedule();
+            updateClock();
+            setInterval(updateClock, 1000); // Perbarui jam setiap detik
+            updateNextBellInfo();
+        };
+    </script>
+</body>
+</html>
